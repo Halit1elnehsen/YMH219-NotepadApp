@@ -12,7 +12,7 @@ public partial class Form1 : Form
     private RichTextBox _content = null!;
     private ComboBox _category = null!;
     private ListBox _noteList = null!;
-    private Label _status = null!, _dateInfo = null!, _noteCount = null!;
+    private Label _status = null!, _dateInfo = null!, _noteCount = null!, _metrics = null!;
     private PaperButton _delete = null!, _export = null!;
     private Note? _selectedNote;
     private bool _loading;
@@ -65,8 +65,9 @@ public partial class Form1 : Form
         sidebar.Controls.Add(left);
 
         var brand = new Panel { Dock = DockStyle.Fill };
-        brand.Controls.Add(new Label { Text = "Not Defteri", Font = new Font("Segoe UI", 20, FontStyle.Bold), ForeColor = Color.FromArgb(249, 247, 238), AutoSize = true, Location = new Point(2, 5) });
-        brand.Controls.Add(new Label { Text = "Notların, düzenli ve güvende.", Font = new Font("Segoe UI", 9), ForeColor = Color.FromArgb(181, 194, 199), AutoSize = true, Location = new Point(5, 44) });
+        brand.Controls.Add(new NoteEmblem { Location = new Point(0, 8) });
+        brand.Controls.Add(new Label { Text = "Not Defteri", Font = new Font("Segoe UI", 19, FontStyle.Bold), ForeColor = Color.FromArgb(249, 247, 238), AutoSize = true, Location = new Point(58, 5) });
+        brand.Controls.Add(new Label { Text = "Notların, düzenli ve güvende.", Font = new Font("Segoe UI", 8.5f), ForeColor = Color.FromArgb(181, 194, 199), AutoSize = true, Location = new Point(61, 43) });
         left.Controls.Add(brand, 0, 0);
 
         left.Controls.Add(new Label { Text = "NOTLARINDA ARA", Dock = DockStyle.Fill, ForeColor = Color.FromArgb(199, 209, 207), Font = new Font("Segoe UI", 8, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft }, 0, 1);
@@ -126,9 +127,10 @@ public partial class Form1 : Form
         main.Controls.Add(metadata, 0, 1);
 
         var editorCard = new PaperCard { Dock = DockStyle.Fill, BackColor = Color.FromArgb(255, 254, 249), Padding = new Padding(20), CornerRadius = 16 };
-        var editorLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, BackColor = Color.Transparent };
+        var editorLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, BackColor = Color.Transparent };
         editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+        editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+        editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 25));
         editorLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
         editorCard.Controls.Add(editorLayout);
@@ -146,10 +148,12 @@ public partial class Form1 : Form
         editorLayout.Controls.Add(new Label { Text = "NOT İÇERİĞİ", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 8, FontStyle.Bold), ForeColor = Color.FromArgb(104, 112, 105), TextAlign = ContentAlignment.MiddleLeft }, 0, 1);
 
         _content = new RichTextBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = Color.FromArgb(255, 254, 249), ForeColor = Color.FromArgb(45, 54, 54), Font = new Font("Segoe UI", 11), DetectUrls = true, WordWrap = true, AcceptsTab = true, AccessibleName = "Not içeriği", Text = string.Empty };
-        _content.TextChanged += (_, _) => ScheduleSave();
+        _content.TextChanged += (_, _) => { UpdateMetrics(); ScheduleSave(); };
         editorLayout.Controls.Add(_content, 0, 2);
         _status = new Label { Text = "Hazır", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 8.5f), ForeColor = Color.FromArgb(77, 115, 101), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
         editorLayout.Controls.Add(_status, 0, 3);
+        _metrics = new Label { Text = "0 kelime  ·  0 karakter  ·  ~1 dk okuma", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 8), ForeColor = Color.FromArgb(134, 126, 106), TextAlign = ContentAlignment.MiddleLeft };
+        editorLayout.Controls.Add(_metrics, 0, 4);
         main.Controls.Add(editorCard, 0, 2);
 
         var footer = new Label { Text = "Kaydetmek için beklemenize gerek yok · Değişiklikler kısa süre içinde otomatik saklanır.", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 8), ForeColor = Color.FromArgb(107, 115, 107), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
@@ -177,6 +181,7 @@ public partial class Form1 : Form
         _selectedNote = note;
         _title.Text = note.Title;
         _content.Text = note.Content;
+        UpdateMetrics();
         _category.Text = note.Category;
         _dateInfo.Text = $"Oluşturuldu {note.CreatedAt:dd.MM.yyyy}  ·  Düzenlendi {note.UpdatedAt:dd.MM.yyyy HH:mm}";
         _delete.Enabled = true;
@@ -251,6 +256,7 @@ public partial class Form1 : Form
         _loading = true;
         _selectedNote = null;
         _title.Clear(); _content.Clear(); _category.Text = string.Empty;
+        UpdateMetrics();
         _dateInfo.Text = "Not seçilmedi.";
         _loading = false;
         _delete.Enabled = false; _export.Enabled = false;
@@ -327,5 +333,14 @@ public partial class Form1 : Form
         if (_status is null) return;
         _status.Text = text;
         _status.ForeColor = isError ? Color.FromArgb(163, 65, 52) : Color.FromArgb(77, 115, 101);
+    }
+
+    private void UpdateMetrics()
+    {
+        if (_metrics is null || _content is null) return;
+        var text = _content.Text;
+        var words = text.Split([' ', '\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries).Length;
+        var minutes = Math.Max(1, (int)Math.Ceiling(words / 200d));
+        _metrics.Text = $"{words} kelime  ·  {text.Length} karakter  ·  ~{minutes} dk okuma";
     }
 }

@@ -4,6 +4,52 @@ using System.Drawing.Text;
 
 namespace YMH219_NotepadApp;
 
+internal sealed class NoteEmblem : Panel
+{
+    public NoteEmblem()
+    {
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        Size = new Size(48, 52);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        var box = new Rectangle(2, 2, Width - 6, Height - 9);
+        using var shadow = new SolidBrush(Color.FromArgb(55, 11, 20, 27));
+        using var shadowPath = Round(new Rectangle(box.X, box.Y + 4, box.Width, box.Height), 10);
+        g.FillPath(shadow, shadowPath);
+        using var background = new LinearGradientBrush(box, Color.FromArgb(54, 82, 97), Color.FromArgb(28, 45, 60), LinearGradientMode.Vertical);
+        using var backgroundPath = Round(box, 10);
+        g.FillPath(background, backgroundPath);
+        var page = new Rectangle(13, 9, Width - 27, Height - 27);
+        using var paper = new SolidBrush(Color.FromArgb(252, 245, 222));
+        using var pagePath = new GraphicsPath();
+        pagePath.AddRectangle(page);
+        g.FillPath(paper, pagePath);
+        using var fold = new SolidBrush(Color.FromArgb(225, 184, 99));
+        g.FillPolygon(fold, [new Point(page.Right - 7, page.Top), new Point(page.Right, page.Top + 7), new Point(page.Right - 7, page.Top + 7)]);
+        using var ink = new Pen(Color.FromArgb(178, 141, 79), 1.4f);
+        g.DrawLine(ink, page.X + 4, page.Y + 12, page.Right - 4, page.Y + 12);
+        g.DrawLine(ink, page.X + 4, page.Y + 17, page.Right - 4, page.Y + 17);
+        g.DrawLine(ink, page.X + 4, page.Y + 22, page.Right - 8, page.Y + 22);
+    }
+
+    private static GraphicsPath Round(Rectangle rect, int radius)
+    {
+        var r = Math.Clamp(radius, 1, Math.Min(rect.Width, rect.Height) / 2);
+        var path = new GraphicsPath();
+        path.AddArc(rect.X, rect.Y, r * 2, r * 2, 180, 90);
+        path.AddArc(rect.Right - r * 2, rect.Y, r * 2, r * 2, 270, 90);
+        path.AddArc(rect.Right - r * 2, rect.Bottom - r * 2, r * 2, r * 2, 0, 90);
+        path.AddArc(rect.X, rect.Bottom - r * 2, r * 2, r * 2, 90, 90);
+        path.CloseFigure();
+        return path;
+    }
+}
+
 internal sealed class PaperCard : Panel
 {
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
